@@ -4,6 +4,9 @@ import com.mojang.authlib.minecraft.UserApiService;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ProfileKeyPairManager;
 import net.minecraft.client.gui.screens.social.PlayerSocialManager;
+//? if >=26.3 {
+import net.minecraft.client.gui.screens.social.RemoteFriendListUpdateHandler;
+//?}
 //? if >=1.20.5 {
 import net.minecraft.client.resources.server.DownloadedPackSource;
 //?}
@@ -34,6 +37,12 @@ public interface MinecraftAccessor {
     @Mutable
     @Accessor("playerSocialManager")
     void opsec$setPlayerSocialManager(PlayerSocialManager manager);
+
+    //? if >=26.3 {
+    @Mutable
+    @Accessor("remoteFriendListUpdateHandler")
+    void opsec$setRemoteFriendListUpdateHandler(RemoteFriendListUpdateHandler handler);
+    //?}
 
     //? if >=1.20.5 {
     @Accessor("downloadedPackSource")

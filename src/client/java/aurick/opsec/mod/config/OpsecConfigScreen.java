@@ -40,7 +40,9 @@ import net.minecraft.network.chat.Component;
 
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
+//? if <26.3 {
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
+//?}
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -602,21 +604,70 @@ public class OpsecConfigScreen extends Screen {
         return new WidgetTab(OpsecLang.component(OpsecStrings.TAB_ACCOUNTS), widgets);
     }
     
+    //? if >=26.3 {
+    private static boolean isLeftMouseButtonDown() {
+        return Minecraft.getInstance().mouseHandler.isLeftPressed();
+    }
+    //?} else {
+    private static boolean isLeftMouseButtonDown() {
+        long windowHandle = org.lwjgl.glfw.GLFW.glfwGetCurrentContext();
+        return org.lwjgl.glfw.GLFW.glfwGetMouseButton(windowHandle, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+    }
+    //?}
+
+    //? if >=26.3 {
+    /**
+     * Shows a native file dialog via AWT. LWJGL dropped tinyfd in MC 26.3,
+     * so TinyFileDialogs is no longer available on that version line.
+     */
+    private static String showFileDialog(String title, String defaultFileName, boolean save) {
+        final String[] chosen = new String[1];
+        try {
+            javax.swing.SwingUtilities.invokeAndWait(() -> {
+                java.awt.FileDialog dialog = new java.awt.FileDialog(
+                        (java.awt.Frame) null,
+                        title,
+                        save ? java.awt.FileDialog.SAVE : java.awt.FileDialog.LOAD);
+                if (defaultFileName != null) {
+                    dialog.setFile(defaultFileName);
+                }
+                dialog.setFilenameFilter((dir, name) -> name.toLowerCase().endsWith(".json"));
+                dialog.setVisible(true);
+                String dir = dialog.getDirectory();
+                String file = dialog.getFile();
+                if (dir != null && file != null) {
+                    chosen[0] = dir.endsWith(java.io.File.separator) ? dir + file : dir + java.io.File.separator + file;
+                }
+            });
+        } catch (Exception e) {
+            Opsec.LOGGER.error("[OpSec] File dialog failed: {}", e.getMessage());
+        }
+        return chosen[0];
+    }
+    //?}
+
     private void openImportDialog() {
         new Thread(() -> {
-            try (MemoryStack stack = MemoryStack.stackPush()) {
-                PointerBuffer filters = stack.mallocPointer(1);
-                filters.put(stack.UTF8("*.json"));
-                filters.flip();
-                
-                String result = TinyFileDialogs.tinyfd_openFileDialog(
-                    "Import Accounts",
-                    "",
-                    filters,
-                    "JSON Files (*.json)",
-                    false
-                );
-                
+            try {
+                String result;
+                //? if >=26.3 {
+                /*result = showFileDialog("Import Accounts", null, false);*/
+                //?} else {
+                try (MemoryStack stack = MemoryStack.stackPush()) {
+                    PointerBuffer filters = stack.mallocPointer(1);
+                    filters.put(stack.UTF8("*.json"));
+                    filters.flip();
+
+                    result = TinyFileDialogs.tinyfd_openFileDialog(
+                        "Import Accounts",
+                        "",
+                        filters,
+                        "JSON Files (*.json)",
+                        false
+                    );
+                }
+                //?}
+
                 if (result == null) return;
                 
                 File file = new File(result);
@@ -638,18 +689,25 @@ public class OpsecConfigScreen extends Screen {
     
     private void openExportDialog() {
         new Thread(() -> {
-            try (MemoryStack stack = MemoryStack.stackPush()) {
-                PointerBuffer filters = stack.mallocPointer(1);
-                filters.put(stack.UTF8("*.json"));
-                filters.flip();
-                
-                String result = TinyFileDialogs.tinyfd_saveFileDialog(
-                    "Export Accounts",
-                    "opsec-accounts-export.json",
-                    filters,
-                    "JSON Files (*.json)"
-                );
-                
+            try {
+                String result;
+                //? if >=26.3 {
+                /*result = showFileDialog("Export Accounts", "opsec-accounts-export.json", true);*/
+                //?} else {
+                try (MemoryStack stack = MemoryStack.stackPush()) {
+                    PointerBuffer filters = stack.mallocPointer(1);
+                    filters.put(stack.UTF8("*.json"));
+                    filters.flip();
+
+                    result = TinyFileDialogs.tinyfd_saveFileDialog(
+                        "Export Accounts",
+                        "opsec-accounts-export.json",
+                        filters,
+                        "JSON Files (*.json)"
+                    );
+                }
+                //?}
+
                 if (result == null) return;
                 
                 File file = new File(result);
@@ -724,8 +782,7 @@ public class OpsecConfigScreen extends Screen {
             removeButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
             // Poll mouse state for click detection since mouseClicked API changed
-            long windowHandle = org.lwjgl.glfw.GLFW.glfwGetCurrentContext();
-            boolean isMouseDown = org.lwjgl.glfw.GLFW.glfwGetMouseButton(windowHandle, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+            boolean isMouseDown = isLeftMouseButtonDown();
 
             if (!isMouseDown && wasMouseDown) {
                 // Mouse was just released
@@ -745,8 +802,7 @@ public class OpsecConfigScreen extends Screen {
             removeButton.render(graphics, mouseX, mouseY, partialTick);
 
             // Poll mouse state for click detection since mouseClicked API changed
-            long windowHandle = org.lwjgl.glfw.GLFW.glfwGetCurrentContext();
-            boolean isMouseDown = org.lwjgl.glfw.GLFW.glfwGetMouseButton(windowHandle, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+            boolean isMouseDown = isLeftMouseButtonDown();
 
             if (!isMouseDown && wasMouseDown) {
                 // Mouse was just released
@@ -845,8 +901,7 @@ public class OpsecConfigScreen extends Screen {
             exportButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
             // Poll mouse state for click detection since mouseClicked API changed
-            long windowHandle = org.lwjgl.glfw.GLFW.glfwGetCurrentContext();
-            boolean isMouseDown = org.lwjgl.glfw.GLFW.glfwGetMouseButton(windowHandle, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+            boolean isMouseDown = isLeftMouseButtonDown();
 
             if (!isMouseDown && wasMouseDown) {
                 // Mouse was just released
@@ -865,8 +920,7 @@ public class OpsecConfigScreen extends Screen {
             exportButton.render(graphics, mouseX, mouseY, partialTick);
 
             // Poll mouse state for click detection since mouseClicked API changed
-            long windowHandle = org.lwjgl.glfw.GLFW.glfwGetCurrentContext();
-            boolean isMouseDown = org.lwjgl.glfw.GLFW.glfwGetMouseButton(windowHandle, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+            boolean isMouseDown = isLeftMouseButtonDown();
 
             if (!isMouseDown && wasMouseDown) {
                 // Mouse was just released
@@ -964,8 +1018,7 @@ public class OpsecConfigScreen extends Screen {
             disableAllButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
             // Poll mouse state for click detection since mouseClicked API changed
-            long windowHandle = org.lwjgl.glfw.GLFW.glfwGetCurrentContext();
-            boolean isMouseDown = org.lwjgl.glfw.GLFW.glfwGetMouseButton(windowHandle, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+            boolean isMouseDown = isLeftMouseButtonDown();
 
             if (!isMouseDown && wasMouseDown) {
                 // Mouse was just released
@@ -987,8 +1040,7 @@ public class OpsecConfigScreen extends Screen {
             disableAllButton.render(graphics, mouseX, mouseY, partialTick);
 
             // Poll mouse state for click detection since mouseClicked API changed
-            long windowHandle = org.lwjgl.glfw.GLFW.glfwGetCurrentContext();
-            boolean isMouseDown = org.lwjgl.glfw.GLFW.glfwGetMouseButton(windowHandle, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+            boolean isMouseDown = isLeftMouseButtonDown();
 
             if (!isMouseDown && wasMouseDown) {
                 // Mouse was just released
@@ -1324,6 +1376,21 @@ public class OpsecConfigScreen extends Screen {
 
     private boolean versionLabelMouseWasDown = false;
 
+    //? if >=26.3 {
+    private void pollVersionLabelClick() {
+        if (!versionOutdated || versionLabel == null) return;
+        net.minecraft.client.MouseHandler mouseHandler = Minecraft.getInstance().mouseHandler;
+        boolean isDown = mouseHandler.isLeftPressed();
+        if (!isDown && versionLabelMouseWasDown) {
+            double guiX = mouseHandler.getScaledXPos(this.minecraft.getWindow());
+            double guiY = mouseHandler.getScaledYPos(this.minecraft.getWindow());
+            if (isOverVersionLabel(guiX, guiY)) {
+                openReleaseUrl();
+            }
+        }
+        versionLabelMouseWasDown = isDown;
+    }
+    //?} else {
     private void pollVersionLabelClick() {
         if (!versionOutdated || versionLabel == null) return;
         long window = org.lwjgl.glfw.GLFW.glfwGetCurrentContext();
@@ -1340,10 +1407,13 @@ public class OpsecConfigScreen extends Screen {
         }
         versionLabelMouseWasDown = isDown;
     }
+    //?}
 
     private void openReleaseUrl() {
         try {
-            //? if >=1.21.11 {
+            //? if >=26.3 {
+            /*com.mojang.blaze3d.Blaze3D.openUri(java.net.URI.create(UpdateChecker.getReleaseUrl()));*/
+            //?} else if >=1.21.11 {
             /*net.minecraft.util.Util.getPlatform().openUri(UpdateChecker.getReleaseUrl());*/
             //?} else {
             net.minecraft.Util.getPlatform().openUri(UpdateChecker.getReleaseUrl());

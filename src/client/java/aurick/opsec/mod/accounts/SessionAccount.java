@@ -6,7 +6,12 @@ import aurick.opsec.mod.mixin.client.MinecraftAccessor;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.minecraft.UserApiService;
+//? if >=26.3 {
+import com.mojang.authlib.services.FriendsService;
+import com.mojang.authlib.services.MinecraftServicesDiscoveryService;
+//?} else {
 import com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService;
+//?}
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
 import net.minecraft.client.multiplayer.ProfileKeyPairManager;
@@ -343,10 +348,18 @@ public class SessionAccount implements Account {
             accessor.opsec$setUser(newUser);
             
             // Reinitialize authentication services
-            YggdrasilAuthenticationService authService = new YggdrasilAuthenticationService(mc.getProxy());
+            //? if >=26.3 {
+            /*MinecraftServicesDiscoveryService discoveryService = MinecraftServicesDiscoveryService.create(
+                    mc.getProxy(), !mc.isOfflineDeveloperMode());
+            UserApiService userApiService = mc.isOfflineDeveloperMode()
+                    ? UserApiService.OFFLINE
+                    : discoveryService.createUserApiService(accessToken);*/
+            //?} else {
+            /*YggdrasilAuthenticationService authService = new YggdrasilAuthenticationService(mc.getProxy());
+            UserApiService userApiService = authService.createUserApiService(accessToken);*/
+            //?}
             
             // Reinitialize user API service (needed for chat signing)
-            UserApiService userApiService = authService.createUserApiService(accessToken);
             accessor.opsec$setUserApiService(userApiService);
             
             // Reinitialize profile key pair manager (for chat signatures)
@@ -358,7 +371,14 @@ public class SessionAccount implements Account {
             accessor.opsec$setProfileKeyPairManager(profileKeyPairManager);
             
             // Reinitialize social manager
-            //? if >=26.2 {
+            //? if >=26.3 {
+            /*FriendsService friendsService = discoveryService.createFriendsService(accessToken);
+            net.minecraft.client.gui.screens.social.RemoteFriendListUpdateHandler updateHandler =
+                    new net.minecraft.client.gui.screens.social.RemoteFriendListUpdateHandler(friendsService, mc);
+            accessor.opsec$setRemoteFriendListUpdateHandler(updateHandler);
+            PlayerSocialManager socialManager = new PlayerSocialManager(mc, userApiService, friendsService, updateHandler);
+            accessor.opsec$setPlayerSocialManager(socialManager);*/
+            //?} else if >=26.2 {
             /*com.mojang.authlib.yggdrasil.FriendsService friendsService = authService.createFriendsService(accessToken);
             net.minecraft.client.gui.screens.social.RemoteFriendListUpdateHandler updateHandler =
                     new net.minecraft.client.gui.screens.social.RemoteFriendListUpdateHandler(friendsService, mc);
